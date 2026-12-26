@@ -71,6 +71,7 @@ h1{margin:0;font-size:clamp(84px,17vw,190px);font-weight:500;line-height:.9;lett
 #cityform input{border-color:currentColor}
 @media(max-width:620px){.sky{flex-direction:column;padding:20px 18px 200px}#wx{text-align:left;align-items:flex-start}}
 </style>
+<div id="first">
 <header class="sky" id="sky">
   <div id="stars"></div>
   <button id="orb" aria-label="Voir un aperçu des autres temps"></button>
@@ -78,13 +79,13 @@ h1{margin:0;font-size:clamp(84px,17vw,190px);font-weight:500;line-height:.9;lett
   <svg id="town" viewBox="0 0 1200 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
   <div id="fx"></div>
   <p id="demo" hidden></p>
-  <div><h1 id="clock">--:--</h1><p id="date"></p></div>
+  <div><h1 id="clock">--:--</h1><p id="date"></p><button id="tpill" hidden></button></div>
   <section id="wx" aria-label="Météo">
     <div id="temp"></div>
     <p id="desc">Météo pas encore chargée</p>
     <p id="more"></p>
     <small id="when"></small>
-    <div><button id="wxgo">Voir la météo</button> <button id="cityedit">Azazga</button> <button id="nightgo">Mode nuit</button> <button id="lockgo">Verrouiller</button></div>
+    <div id="wxbtn"><button id="wxgo">Voir la météo</button> <button id="cityedit">Azazga</button> <button id="nightgo">Mode nuit</button> <button id="lockgo">Verrouiller</button></div>
     <form id="cityform" hidden><input id="city" aria-label="Ville" placeholder="Ta ville" maxlength="60"><button>OK</button></form>
   </section>
 </header>
@@ -95,14 +96,14 @@ window.addEventListener('unhandledrejection',function(e){window.onerror(e.reason
 (function(){
 var J=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],M=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 function two(n){return(n<10?'0':'')+n}
-function show(){var d=new Date();document.getElementById('clock').textContent=two(d.getHours())+':'+two(d.getMinutes());
+function show(){var d=new Date();var h=d.getHours();document.getElementById('clock').innerHTML=(h%12||12)+':'+two(d.getMinutes())+'<small>'+(h<12?'AM':'PM')+'</small>';
 document.getElementById('date').textContent=J[d.getDay()]+' '+d.getDate()+(d.getDate()===1?'er ':' ')+M[d.getMonth()]}
-show();setInterval(show,1000)})();
+var last='';show();setInterval(function(){var n=new Date().getMinutes();if(n!==last){last=n;show()}},500)})();
 </script>
 <p id="err" hidden style="margin:0;padding:12px 16px;background:#fff;color:#a00"></p>
 <style>
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px;background:var(--ground)}
-main>section{background:var(--card);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px}
+main>section,#sheet>section{background:var(--card);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px}
 h2{margin:0;font-size:22px;font-weight:600;line-height:1.1}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 form.row{flex-wrap:nowrap}form.row button{flex:none}
@@ -141,8 +142,33 @@ form.row{flex-wrap:nowrap}form.row button{flex:none}
 #days{grid-column:1/-1}
 #dlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 #dlist li{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
-#dlist svg{width:52px;height:52px}#dlist b{font-size:22px;font-weight:600}
+#dlist .t{display:flex;gap:8px;align-items:baseline}#dlist svg{width:52px;height:52px}#dlist b{font-size:22px;font-weight:600}
 #dlist .lo,#dlist small{color:var(--soft)}#dlist small{font-size:14px}
+</style>
+<style>
+.sky{flex:1 0 auto;min-height:330px;padding-bottom:24px}
+#town{height:max(16vw,clamp(166px,20vh,230px))}
+h1{font-size:clamp(76px,min(16vw,19vh),170px);white-space:nowrap}
+h1 small,#nt small{font-size:.26em;font-weight:500;letter-spacing:0;margin-left:.25em}
+#first{flex:none;min-height:100%;display:flex;flex-direction:column}
+#tools{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 16px 20px}
+#tools button{min-height:56px;background:var(--card);border-color:transparent;font-size:18px;font-weight:600}
+#tpill{margin-top:16px;padding:4px 20px;background:var(--brick);color:var(--on);border-color:transparent;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+#tpill.over{animation:blink 1s ease-in-out infinite alternate}@keyframes blink{to{opacity:.45}}
+main{flex:none;gap:12px;padding:12px 16px}
+main>section{padding:14px 20px;gap:8px}
+#times li{padding:8px}
+#times b{font-size:clamp(22px,3.3vw,32px);white-space:nowrap}#times b small{font-size:14px;font-weight:500;margin-left:3px}
+#sheet{position:fixed;top:0;left:0;width:100%;height:100%;z-index:8;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,13,30,.6)}
+#sheet>section{width:min(560px,100%);max-height:100%;overflow-y:auto}
+#sheet .head{justify-content:space-between}
+body.locked #wxbtn{visibility:hidden}
+#lock #hold{position:fixed;font-size:16px;min-height:52px;padding:8px 20px;white-space:nowrap}
+@media(orientation:landscape) and (min-width:800px){
+#dlist li{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:10px;row-gap:0;text-align:left;line-height:1.3}
+#dlist svg{grid-row:1/4}#dlist .t{display:flex;gap:8px;align-items:baseline}
+}
+@media(max-width:620px){.sky{padding-bottom:150px}}
 </style>
 <main>
   <section id="pray">
@@ -152,22 +178,26 @@ form.row{flex-wrap:nowrap}form.row button{flex:none}
     <p class="note">Horaires calculés (Fajr 18°, Icha 17°). Ta mosquée peut avoir quelques minutes d'écart.</p>
   </section>
   <section id="days" hidden><h2>Prochains jours</h2><ol id="dlist"></ol></section>
-  <section>
-    <h2>À faire</h2>
+</main>
+</div>
+<nav id="tools" aria-label="Outils"><button id="opentodo">À faire</button><button id="opentimer">Minuteur</button></nav>
+<div id="sheet" role="dialog" aria-modal="true" hidden>
+  <section id="todo">
+    <div class="head"><h2>À faire</h2><button class="shut">Fermer</button></div>
     <form class="row" id="addform"><input id="newtask" placeholder="Ajouter une tâche" aria-label="Nouvelle tâche" maxlength="200" autocomplete="off"><button class="main" id="add" disabled>Ajouter</button></form>
     <ul id="list"></ul>
     <p class="note" id="tnote" role="status"></p>
     <div class="row"><button id="undo" hidden>Annuler la suppression</button><button id="clear" hidden>Effacer les tâches faites</button></div>
   </section>
   <section id="timer">
-    <h2>Minuteur</h2>
+    <div class="head"><h2>Minuteur</h2><button class="shut">Fermer</button></div>
     <div id="left" role="timer">25:00</div>
     <div id="bar"><i></i></div>
     <div class="row" id="presets"></div>
     <div class="row"><button class="main" id="go">Démarrer</button><button id="reset">Remettre à zéro</button></div>
     <p class="note" id="mnote" role="status"></p>
   </section>
-</main>
+</div>
 <style>
 #night{position:fixed;top:0;left:0;z-index:9;width:100%;height:100%;border:0;border-radius:0;background:#000;color:#7d3d20;display:flex;align-items:center;justify-content:center;font-size:min(32vw,70vh);font-weight:400;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;outline:0}
 </style>
@@ -181,7 +211,7 @@ body.asleep #hold{background:#000;color:#5c2f1b;box-shadow:none}body.asleep #hol
 body.locked{overflow:hidden}
 </style>
 <button id="night" hidden aria-label="Mode nuit, toucher pour revenir"><span id="nt"></span><small id="np"></small></button>
-<div id="lock" hidden><button id="hold"><i></i><span>Verrouillé. Maintiens 2 secondes pour déverrouiller</span></button></div>
+<div id="lock" hidden><button id="hold"><i></i><span>Maintiens 2 s pour déverrouiller</span></button></div>
 <script>
 (function() {
   "use strict";
@@ -216,11 +246,13 @@ body.locked{overflow:hidden}
     if (document.documentElement.dataset.theme !== th) document.documentElement.dataset.theme = th;
     const f = sun ? (d - sr) / (ss - sr) : d >= ss ? (d - ss) / (sr + D - ss) : (d - ss + D) / (sr - ss + D);
     const wide = innerWidth > 620;
-    $("orb").style.left = (wide ? 52 + f * 10 : 84) + "%";
+    $("orb").style.left = (wide ? innerWidth > innerHeight ? 56 + f * 8 : 52 + f * 10 : 84) + "%";
     $("orb").style.top = (wide ? 60 - Math.sin(f * Math.PI) * 12 : 16) + "%";
     drawOrb(sun, d);
     drawSky(d);
-    for (const f2 of [drawTimer, () => drawPray(d), () => drawNight(d), drawStars]) try {
+    for (const f2 of [drawTimer, () => drawPray(d), () => drawNight(d), drawStars, () => {
+      if (locked) placeHold();
+    }]) try {
       f2();
     } catch (e) {
       window.onerror(e.message, "", e.line || 0);
@@ -231,8 +263,9 @@ body.locked{overflow:hidden}
   let forced = 0, awake = 0, locked = false;
   function drawNight(d) {
     const h = d.getHours(), on = d < forced || (h >= NIGHT || h < MORNING) && d > awake;
-    $("nt").textContent = pad(h) + ":" + pad(d.getMinutes());
-    $("np").textContent = nowPray < 0 ? "" : names[nowPray];
+    const hm = h12(h, d.getMinutes()), nt = hm[0] + "<small>" + hm[1] + "</small>", np = [nowPray < 0 ? "" : names[nowPray], tm.end || tm.over ? $("tpill").textContent : ""].filter(Boolean).join(", ");
+    if ($("nt").innerHTML !== nt) $("nt").innerHTML = nt;
+    if ($("np").textContent !== np) $("np").textContent = np;
     if ($("night").hidden === on) {
       $("night").hidden = !on;
       document.body.style.overflow = on ? "hidden" : "";
@@ -260,6 +293,7 @@ body.locked{overflow:hidden}
     locked = v;
     ls.set("lock", v);
     $("lock").hidden = !v;
+    if (v && !$("sheet").hidden) shut();
     document.body.classList.toggle("locked", v);
     if (v) {
       window.scrollTo(0, 0);
@@ -267,6 +301,12 @@ body.locked{overflow:hidden}
       awake = 0;
       tick();
     }
+  };
+  const placeHold = () => {
+    const q = $("wxbtn").getBoundingClientRect(), n = !$("night").hidden, H = $("hold").style;
+    H.top = n ? "auto" : Math.round(q.top + 8) + "px";
+    H.right = n ? "auto" : Math.max(12, Math.round(innerWidth - q.right)) + "px";
+    H.bottom = n ? "22px" : "auto";
   };
   const release = () => {
     clearTimeout(holdT);
@@ -284,6 +324,7 @@ body.locked{overflow:hidden}
   ["pointerup", "pointercancel", "pointerleave"].forEach((v) => $("hold").addEventListener(v, release));
   ["touchstart", "touchmove", "contextmenu", "wheel"].forEach((v) => $("lock").addEventListener(v, (e) => e.preventDefault(), { passive: false }));
   $("lockgo").onclick = () => setLock(true);
+  const h12 = (h, m) => [(h % 12 || 12) + ":" + pad(m), h < 12 ? "AM" : "PM"];
   let orbKey = "", skyKey = "", demo = -1, demoEnd = 0;
   const moonAge = (d) => {
     const a = (d / 864e5 - 10962.7597) / 29.530589;
@@ -312,7 +353,7 @@ body.locked{overflow:hidden}
   for (let i = 0; i < 95; i++) STARS.push([Math.random(), Math.random(), 0.7 + Math.random() * 1.2]);
   let starKey = "";
   function drawStars() {
-    const b = $("stars").getBoundingClientRect(), R2 = [].slice.call(document.querySelectorAll("#clock,#date,#wx>*")).map((e) => e.getBoundingClientRect()).filter((q) => q.width);
+    const b = $("stars").getBoundingClientRect(), R2 = [].slice.call(document.querySelectorAll("#clock,#date,#tpill,#wx>*")).map((e) => e.getBoundingClientRect()).filter((q) => q.width);
     const key = [b.width, b.height].concat(R2.map((q) => Math.round(q.left) + "," + Math.round(q.right) + "," + Math.round(q.bottom - b.top))).join();
     if (key === starKey) return;
     starKey = key;
@@ -397,6 +438,7 @@ body.locked{overflow:hidden}
     $("snd").textContent = sound ? "Son : oui" : "Son : non";
     const w = sound && !(audio && audio.state === "running");
     $("sndnote").hidden = !w;
+    $("sndnote").nextElementSibling.hidden = w;
     $("sndnote").textContent = w ? "Touche l'écran une fois pour que le son puisse marcher." : "";
   };
   $("snd").onclick = () => {
@@ -446,7 +488,7 @@ body.locked{overflow:hidden}
     if (key === shown) return;
     shown = key;
     $("next").textContent = on >= 0 ? "C'est l'heure : " + names[on] : test ? "Essai du signal" : `${names[i]} dans ${h ? h + " h " + pad(min % 60) : min + " min"}`;
-    $("times").innerHTML = T.map((v, k) => `<li class="${k === (on >= 0 ? on : i) ? "on" : k === 1 ? "sun" : ""}"><span>${names[k]}</span><b>${fmts[pl].t.format(k === i ? t : v)}</b></li>`).join("");
+    $("times").innerHTML = T.map((v, k) => `<li class="${k === (on >= 0 ? on : i) ? "on" : k === 1 ? "sun" : ""}"><span>${names[k]}</span><b>${h12.apply(null, fmts[pl].t.format(k === i ? t : v).split(":").map(Number)).join("<small>")}</small></b></li>`).join("");
   }
   let tm = { total: 1500, left: 1500, end: 0, over: false }, audio = null;
   $("presets").innerHTML = [5, 15, 25, 45].map((m) => `<button data-m="${m}">${m} min</button>`).join("") + '<button data-d="-1" aria-label="Une minute de moins">− 1</button><button data-d="1" aria-label="Une minute de plus">+ 1</button>';
@@ -477,6 +519,10 @@ body.locked{overflow:hidden}
     $("bar").firstElementChild.style.width = 100 * tm.left / tm.total + "%";
     $("timer").classList.toggle("end", tm.over);
     $("go").textContent = tm.end ? "Pause" : tm.over ? "Recommencer" : tm.left < tm.total ? "Reprendre" : "Démarrer";
+    const b = $("tpill"), run = !!tm.end, wait = !run && !tm.over && tm.left < tm.total, tx = tm.over ? "Minuteur terminé" : run || wait ? (wait ? "Pause " : "") + $("left").textContent : "Minuteur";
+    if (b.textContent !== tx) b.textContent = tx;
+    b.className = tm.over ? "over" : "";
+    b.hidden = !(tm.over || run || wait);
     const n = tm.over ? "C'est terminé !" : "";
     if ($("mnote").textContent !== n) $("mnote").textContent = n;
   }
@@ -508,6 +554,24 @@ body.locked{overflow:hidden}
     drawTimer();
   };
   $("reset").onclick = () => setT(tm.total);
+  const openSheet = (id) => {
+    $("todo").hidden = id !== "todo";
+    $("timer").hidden = id !== "timer";
+    $("sheet").hidden = false;
+  };
+  const shut = () => {
+    $("sheet").hidden = true;
+    if (document.activeElement) document.activeElement.blur();
+    if (tm.over) setT(tm.total);
+  };
+  $("opentodo").onclick = () => openSheet("todo");
+  $("opentimer").onclick = $("tpill").onclick = () => openSheet("timer");
+  $("sheet").onclick = (e) => {
+    if (e.target === $("sheet") || e.target.className === "shut") shut();
+  };
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape") shut();
+  });
   let ready = false, tasks = [], gone = null;
   const say = (m = "") => $("tnote").textContent = m;
   function drawTasks() {
@@ -533,6 +597,8 @@ body.locked{overflow:hidden}
       li.appendChild(x);
       $("list").appendChild(li);
     });
+    const todo = tasks.filter((t) => !t.done).length;
+    $("opentodo").textContent = "À faire" + (todo ? " (" + todo + ")" : "");
     $("clear").hidden = !tasks.some((t) => t.done);
     if (ready) say(tasks.length ? "" : "Rien à faire pour le moment. Ajoute ta première tâche.");
   }
@@ -575,7 +641,7 @@ body.locked{overflow:hidden}
     $("days").hidden = !L.length;
     $("dlist").innerHTML = L.map((o) => {
       const p = o.t.split("-").map(Number), d = new Date(p[0], p[1] - 1, p[2]);
-      return "<li><span>" + ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."][d.getDay()] + " " + d.getDate() + "</span>" + ICON(kind(+o.c || 0)) + "<b>" + +o.hi + '°</b><span class="lo">' + +o.lo + "°</span><small>" + (o.r == null ? "" : "pluie " + +o.r + " %") + "</small></li>";
+      return "<li><span>" + ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."][d.getDay()] + " " + d.getDate() + "</span>" + ICON(kind(+o.c || 0)) + '<span class="t"><b>' + +o.hi + '°</b> <span class="lo">' + +o.lo + "°</span></span><small>" + (o.r == null ? "" : "pluie " + +o.r + " %") + "</small></li>";
     }).join("");
   }
   function drawWx(msg = "") {
@@ -588,7 +654,7 @@ body.locked{overflow:hidden}
     $("desc").textContent = w ? sky(w.code) : "Météo pas encore chargée";
     $("more").textContent = w ? `Min ${w.min}°, max ${w.max}°` + (w.rain == null ? "" : `, pluie ${w.rain} %`) : "";
     const d = w && new Date(w.at);
-    $("when").textContent = [w ? "Relevé " + (d.toDateString() === (/* @__PURE__ */ new Date()).toDateString() ? "" : "le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + " ") + "à " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " (Open-Meteo)" : "", msg].filter(Boolean).join(". ");
+    $("when").textContent = [w ? "Relevé " + (d.toDateString() === (/* @__PURE__ */ new Date()).toDateString() ? "" : "le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + " ") + "à " + h12(d.getHours(), d.getMinutes()).join(" ") + " (Open-Meteo)" : "", msg].filter(Boolean).join(". ");
   }
   const get = (u, ok, ko) => {
     const x = new XMLHttpRequest();
