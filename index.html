@@ -84,7 +84,7 @@ h1{margin:0;font-size:clamp(84px,17vw,190px);font-weight:500;line-height:.9;lett
     <p id="desc">Météo pas encore chargée</p>
     <p id="more"></p>
     <small id="when"></small>
-    <div><button id="wxgo">Voir la météo</button> <button id="cityedit">Azazga</button> <button id="nightgo">Mode nuit</button></div>
+    <div><button id="wxgo">Voir la météo</button> <button id="cityedit">Azazga</button> <button id="nightgo">Mode nuit</button> <button id="lockgo">Verrouiller</button></div>
     <form id="cityform" hidden><input id="city" aria-label="Ville" placeholder="Ta ville" maxlength="60"><button>OK</button></form>
   </section>
 </header>
@@ -132,12 +132,26 @@ form.row{flex-wrap:nowrap}form.row button{flex:none}
 #times .sun{color:var(--soft)}
 @media(max-width:620px){#times{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
+<style>
+#pray.now{background:var(--brick);color:var(--on);animation:glow 3s ease-in-out infinite alternate}
+#pray.now .note,#pray.now .sun{color:inherit}#pray.now #times .on{background:var(--on);color:var(--brick)}
+#pray.now #next{font-size:26px;font-weight:600}#pray.now button{border-color:currentColor}
+@media(max-width:620px){#next{white-space:normal;flex-basis:100%;order:3}#dlist small{font-size:13px}#wx div{max-width:100%}#hold{margin:0 16px}}
+@keyframes glow{from{box-shadow:0 0 0 0 var(--brick)}to{box-shadow:0 0 26px 6px var(--brick)}}
+#days{grid-column:1/-1}
+#dlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#dlist li{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+#dlist svg{width:52px;height:52px}#dlist b{font-size:22px;font-weight:600}
+#dlist .lo,#dlist small{color:var(--soft)}#dlist small{font-size:14px}
+</style>
 <main>
   <section id="pray">
-    <div class="head"><h2>Prières à Azazga</h2><p id="next"></p></div>
+    <div class="head"><h2>Prières à Azazga</h2><p id="next"></p><button id="snd"></button></div>
     <ol id="times"></ol>
+    <p class="note" id="sndnote" role="status" hidden></p>
     <p class="note">Horaires calculés (Fajr 18°, Icha 17°). Ta mosquée peut avoir quelques minutes d'écart.</p>
   </section>
+  <section id="days" hidden><h2>Prochains jours</h2><ol id="dlist"></ol></section>
   <section>
     <h2>À faire</h2>
     <form class="row" id="addform"><input id="newtask" placeholder="Ajouter une tâche" aria-label="Nouvelle tâche" maxlength="200" autocomplete="off"><button class="main" id="add" disabled>Ajouter</button></form>
@@ -157,7 +171,17 @@ form.row{flex-wrap:nowrap}form.row button{flex:none}
 <style>
 #night{position:fixed;top:0;left:0;z-index:9;width:100%;height:100%;border:0;border-radius:0;background:#000;color:#7d3d20;display:flex;align-items:center;justify-content:center;font-size:min(32vw,70vh);font-weight:400;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;outline:0}
 </style>
-<button id="night" hidden aria-label="Mode nuit, toucher pour revenir"></button>
+<style>
+#night{flex-direction:column}#night small{font-size:32px;letter-spacing:0;margin-top:24px}
+#lock{position:fixed;top:0;left:0;width:100%;height:100%;z-index:20;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:22px}
+#hold{position:relative;overflow:hidden;min-height:60px;padding:10px 28px;border:0;border-radius:30px;background:#0f1f3d;color:#fff;box-shadow:0 4px 18px #0006;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#hold i{position:absolute;top:0;left:0;width:100%;height:100%;background:#4f86dd;transform:scaleX(0);transform-origin:left;transition:transform .2s}
+#hold.on i{transform:scaleX(1);transition:transform 2s linear}#hold span{position:relative;pointer-events:none}
+body.asleep #hold{background:#000;color:#5c2f1b;box-shadow:none}body.asleep #hold i{background:#2a140b}
+body.locked{overflow:hidden}
+</style>
+<button id="night" hidden aria-label="Mode nuit, toucher pour revenir"><span id="nt"></span><small id="np"></small></button>
+<div id="lock" hidden><button id="hold"><i></i><span>Verrouillé. Maintiens 2 secondes pour déverrouiller</span></button></div>
 <script>
 (function() {
   "use strict";
@@ -188,24 +212,27 @@ form.row{flex-wrap:nowrap}form.row button{flex:none}
     const d = /* @__PURE__ */ new Date(), h = d.getHours() + d.getMinutes() / 60;
     const T = prayers(d.getFullYear(), d.getMonth() + 1, d.getDate(), places[0]), sr = T[1], ss = T[4] - 18e4, M = 6e4, D = 864e5, sun = d >= sr && d < ss;
     $("sky").dataset.p = d < sr - 40 * M || d > ss + 45 * M ? "night" : d < sr + 75 * M ? "dawn" : d < ss - 60 * M ? "day" : "dusk";
+    const th = sun ? "light" : "dark";
+    if (document.documentElement.dataset.theme !== th) document.documentElement.dataset.theme = th;
     const f = sun ? (d - sr) / (ss - sr) : d >= ss ? (d - ss) / (sr + D - ss) : (d - ss + D) / (sr - ss + D);
     const wide = innerWidth > 620;
     $("orb").style.left = (wide ? 52 + f * 10 : 84) + "%";
     $("orb").style.top = (wide ? 60 - Math.sin(f * Math.PI) * 12 : 16) + "%";
     drawOrb(sun, d);
     drawSky(d);
-    for (const f2 of [drawTimer, () => drawPray(d), () => drawNight(d)]) try {
+    for (const f2 of [drawTimer, () => drawPray(d), () => drawNight(d), drawStars]) try {
       f2();
     } catch (e) {
       window.onerror(e.message, "", e.line || 0);
     }
     if (Date.now() - tried > 18e5) loadWx();
   }
-  const AUTO = false, NIGHT = 23, MORNING = 7;
-  let forced = false, awake = 0;
+  const NIGHT = 23, MORNING = 7;
+  let forced = 0, awake = 0, locked = false;
   function drawNight(d) {
-    const h = d.getHours(), on = forced || AUTO && (h >= NIGHT || h < MORNING) && d > awake;
-    $("night").textContent = pad(h) + ":" + pad(d.getMinutes());
+    const h = d.getHours(), on = d < forced || (h >= NIGHT || h < MORNING) && d > awake;
+    $("nt").textContent = pad(h) + ":" + pad(d.getMinutes());
+    $("np").textContent = nowPray < 0 ? "" : names[nowPray];
     if ($("night").hidden === on) {
       $("night").hidden = !on;
       document.body.style.overflow = on ? "hidden" : "";
@@ -214,17 +241,49 @@ form.row{flex-wrap:nowrap}form.row button{flex:none}
     }
   }
   for (const v of ["pointerdown", "keydown", "scroll"]) addEventListener(v, () => {
-    if ($("night").hidden) awake = Date.now() + 12e4;
+    if ($("night").hidden && !locked) awake = Date.now() + 12e4;
   }, { passive: true, capture: true });
   $("night").onclick = () => {
-    forced = false;
+    forced = 0;
     awake = Date.now() + 12e4;
     drawNight(/* @__PURE__ */ new Date());
   };
   $("nightgo").onclick = () => {
-    forced = true;
+    const d = /* @__PURE__ */ new Date();
+    d.setHours(MORNING, 0, 0, 0);
+    if (d <= /* @__PURE__ */ new Date()) d.setDate(d.getDate() + 1);
+    forced = +d;
     drawNight(/* @__PURE__ */ new Date());
   };
+  let holdT = 0;
+  const setLock = (v) => {
+    locked = v;
+    ls.set("lock", v);
+    $("lock").hidden = !v;
+    document.body.classList.toggle("locked", v);
+    if (v) {
+      window.scrollTo(0, 0);
+      if (document.activeElement) document.activeElement.blur();
+      awake = 0;
+      tick();
+    }
+  };
+  const release = () => {
+    clearTimeout(holdT);
+    $("hold").classList.remove("on");
+  };
+  $("hold").addEventListener("pointerdown", (e) => {
+    release();
+    $("hold").classList.add("on");
+    holdT = setTimeout(() => {
+      release();
+      awake = Date.now() + 12e4;
+      setLock(false);
+    }, 2e3);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((v) => $("hold").addEventListener(v, release));
+  ["touchstart", "touchmove", "contextmenu", "wheel"].forEach((v) => $("lock").addEventListener(v, (e) => e.preventDefault(), { passive: false }));
+  $("lockgo").onclick = () => setLock(true);
   let orbKey = "", skyKey = "", demo = -1, demoEnd = 0;
   const moonAge = (d) => {
     const a = (d / 864e5 - 10962.7597) / 29.530589;
@@ -249,7 +308,18 @@ form.row{flex-wrap:nowrap}form.row button{flex:none}
   };
   const fall = (size, n, draw, time, skew) => '<span style="position:absolute;top:0;left:0;right:0;bottom:0;transform:skewX(' + -skew + `deg)"><i style='background-image:` + tile(size, n, draw) + ";animation:f" + size + " " + time + "s linear infinite'></i></span>";
   const cloud = (top, w, time, at) => '<svg viewBox="0 0 200 80" style="top:' + top + "%;width:" + w + "px;animation-duration:" + time + "s;animation-delay:-" + time * at + 's"><path d="M30 76a24 24 0 0 1-2-48a34 34 0 0 1 62-10a28 28 0 0 1 48 10a24 24 0 0 1 34 48Z"/></svg>';
-  $("stars").innerHTML = [34, 14].map((n) => "<i style='background-image:" + tile(400, n, (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="' + (0.7 + Math.random() * 1.2) + '" fill="white"/>') + "'></i>").join("");
+  const STARS = [];
+  for (let i = 0; i < 95; i++) STARS.push([Math.random(), Math.random(), 0.7 + Math.random() * 1.2]);
+  let starKey = "";
+  function drawStars() {
+    const b = $("stars").getBoundingClientRect(), R2 = [].slice.call(document.querySelectorAll("#clock,#date,#wx>*")).map((e) => e.getBoundingClientRect()).filter((q) => q.width);
+    const key = [b.width, b.height].concat(R2.map((q) => Math.round(q.left) + "," + Math.round(q.right) + "," + Math.round(q.bottom - b.top))).join();
+    if (key === starKey) return;
+    starKey = key;
+    const ok = STARS.map((s) => [s[0] * b.width, s[1] * b.height, s[2]]).filter((s) => !R2.some((q) => s[0] > q.left - b.left - 10 && s[0] < q.right - b.left + 10 && s[1] > q.top - b.top - 8 && s[1] < q.bottom - b.top + 8));
+    const svg = (f) => '<i><svg width="100%" height="100%" fill="white">' + ok.filter(f).map((s) => '<circle cx="' + s[0].toFixed(1) + '" cy="' + s[1].toFixed(1) + '" r="' + s[2].toFixed(1) + '"/>').join("") + "</svg></i>";
+    $("stars").innerHTML = svg((s, i) => i % 3 > 0) + svg((s, i) => i % 3 === 0);
+  }
   const DEMO = [["few", "quelques nuages", 2], ["cloud", "ciel couvert", 3], ["rain", "pluie", 63], ["storm", "orage", 95], ["snow", "neige", 73], ["fog", "brouillard", 45]];
   function drawSky(d) {
     if (demo >= 0 && d > demoEnd) demo = -1;
@@ -299,7 +369,56 @@ form.row{flex-wrap:nowrap}form.row button{flex:none}
     return [at(-18, -1), at(-0.833, -1), at(0, 0), at((dec) => Math.atan(1 / (1 + Math.tan(Math.abs(p.lat * R - dec)))), 1), at(-0.833, 1) + 18e4, at(-17, 1)].map((t) => Math.round(t / 6e4) * 6e4);
   }
   const fmts = places.map((p) => ({ t: new Intl.DateTimeFormat("fr-FR", { timeZone: p.z, hour: "2-digit", minute: "2-digit" }), d: new Intl.DateTimeFormat("en-CA", { timeZone: p.z, year: "numeric", month: "2-digit", day: "2-digit" }) }));
+  let nowPray = -1, rung = 0, seen = 0, testEnd = 0, sound = ls.get("sound") === true;
+  const ctx = () => {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state !== "running") audio.resume();
+    } catch (e) {
+    }
+  };
+  const chime = () => {
+    try {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => [1, 2].forEach((k) => {
+        const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + 0.1 + i * 0.7;
+        o.frequency.value = f * k;
+        g.gain.setValueAtTime(1e-4, t);
+        g.gain.exponentialRampToValueAtTime(k === 1 ? 0.22 : 0.05, t + 0.04);
+        g.gain.exponentialRampToValueAtTime(1e-4, t + 2.6);
+        o.connect(g);
+        g.connect(audio.destination);
+        o.start(t);
+        o.stop(t + 2.7);
+      }));
+    } catch (e) {
+    }
+  };
+  const drawSnd = () => {
+    $("snd").textContent = sound ? "Son : oui" : "Son : non";
+    const w = sound && !(audio && audio.state === "running");
+    $("sndnote").hidden = !w;
+    $("sndnote").textContent = w ? "Touche l'écran une fois pour que le son puisse marcher." : "";
+  };
+  $("snd").onclick = () => {
+    sound = !sound;
+    ls.set("sound", sound);
+    if (sound) {
+      ctx();
+      chime();
+      testEnd = Date.now() + 8e3;
+    } else testEnd = 0;
+    tick();
+  };
+  $("times").onclick = () => {
+    testEnd = 0;
+    if (nowPray >= 0) seen = rung;
+    tick();
+  };
+  ["touchend", "click"].forEach((v) => addEventListener(v, () => {
+    if (sound) ctx();
+  }, { capture: true, passive: true }));
   function drawPray(now) {
+    drawSnd();
     const p = places[pl], q = {};
     fmts[pl].d.formatToParts(now).forEach((o) => q[o.type] = +o.value);
     const y = q.year, m = q.month, d = q.day, T = prayers(y, m, d, p);
@@ -308,12 +427,26 @@ form.row{flex-wrap:nowrap}form.row button{flex:none}
       i = 0;
       t = prayers(y, m, d + 1, p)[0];
     }
+    let on = T.findIndex((v, k) => k !== 1 && now >= v && now - v < 6e5);
+    if (on >= 0) {
+      if (rung !== T[on]) {
+        rung = T[on];
+        if (sound && now - rung < 6e4 && $("night").hidden) {
+          ctx();
+          chime();
+        }
+      }
+      if (seen === rung) on = -1;
+    }
+    nowPray = on;
+    const test = now < testEnd;
+    $("pray").classList.toggle("now", on >= 0 || test);
     const min = Math.ceil((t - now) / 6e4), h = Math.floor(min / 60);
-    const key = [pl, y, m, d, i, min].join();
+    const key = [pl, y, m, d, i, min, on, test].join();
     if (key === shown) return;
     shown = key;
-    $("next").textContent = `${names[i]} dans ${h ? h + " h " + pad(min % 60) : min + " min"}`;
-    $("times").innerHTML = T.map((v, k) => `<li class="${k === i ? "on" : k === 1 ? "sun" : ""}"><span>${names[k]}</span><b>${fmts[pl].t.format(k === i ? t : v)}</b></li>`).join("");
+    $("next").textContent = on >= 0 ? "C'est l'heure : " + names[on] : test ? "Essai du signal" : `${names[i]} dans ${h ? h + " h " + pad(min % 60) : min + " min"}`;
+    $("times").innerHTML = T.map((v, k) => `<li class="${k === (on >= 0 ? on : i) ? "on" : k === 1 ? "sun" : ""}"><span>${names[k]}</span><b>${fmts[pl].t.format(k === i ? t : v)}</b></li>`).join("");
   }
   let tm = { total: 1500, left: 1500, end: 0, over: false }, audio = null;
   $("presets").innerHTML = [5, 15, 25, 45].map((m) => `<button data-m="${m}">${m} min</button>`).join("") + '<button data-d="-1" aria-label="Une minute de moins">− 1</button><button data-d="1" aria-label="Une minute de plus">+ 1</button>';
@@ -364,11 +497,7 @@ form.row{flex-wrap:nowrap}form.row button{flex:none}
     } else setT(Math.min(10800, Math.max(60, tm.total + d)));
   };
   $("go").onclick = () => {
-    try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      audio.resume();
-    } catch (e) {
-    }
+    ctx();
     if (tm.end) {
       drawTimer();
       tm.end = 0;
@@ -428,7 +557,29 @@ form.row{flex-wrap:nowrap}form.row button{flex:none}
   $("clear").onclick = () => tasks.filter((t) => t.done).forEach((t) => remove(t.id));
   let conf = ls.get("conf") || { city: "Azazga", lat: 36.7447, lng: 4.3722, wx: null }, busy = false, tried = 0;
   const sky = (c) => c === 0 ? "Ciel dégagé" : c < 3 ? "Peu nuageux" : c === 3 ? "Couvert" : c < 50 ? "Brouillard" : c < 58 ? "Bruine" : c < 68 ? "Pluie" : c < 78 ? "Neige" : c < 83 ? "Averses" : c < 87 ? "Averses de neige" : "Orage";
+  const ICON = (k) => {
+    const sunny = '<g stroke="#e9a800" stroke-width="3.5" stroke-linecap="round"><path d="M24 4v5M24 39v5M4 24h5M39 24h5M10 10l3 3M35 35l3 3M10 38l3-3M35 13l3-3"/></g><circle cx="24" cy="24" r="10" fill="#ffc933"/>';
+    const cl = (y, c) => '<path transform="translate(0 ' + y + ')" fill="' + c + '" d="M14 34a8 8 0 0 1-1-16a11 11 0 0 1 21-3a8 8 0 0 1 2 19Z"/>', g = "#9db4d6", dots = (d, c) => '<path d="' + d + '" stroke="' + c + '" stroke-width="3.2" stroke-linecap="round" fill="none"/>';
+    return '<svg viewBox="0 0 48 48" aria-hidden="true">' + {
+      clear: sunny,
+      few: '<g transform="translate(12 -4) scale(.75)">' + sunny + "</g>" + cl(6, g),
+      cloud: cl(4, g),
+      fog: cl(-4, g) + dots("M10 36h28M14 42h20", g),
+      rain: cl(-4, g) + dots("M16 35l-2 7M25 35l-2 7M34 35l-2 7", "#3b82e0"),
+      snow: cl(-4, g) + dots("M15 37v.1M24 41v.1M33 37v.1", "#5aa7ee"),
+      storm: cl(-4, g) + '<path d="M26 27l-8 10h6l-3 9l10-12h-6l4-7Z" fill="#f2b200"/>'
+    }[k] + "</svg>";
+  };
+  function drawDays(w) {
+    const n = /* @__PURE__ */ new Date(), today = n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate()), L = (w && w.days || []).filter((o) => o.t > today && typeof o.hi === "number").slice(0, 5);
+    $("days").hidden = !L.length;
+    $("dlist").innerHTML = L.map((o) => {
+      const p = o.t.split("-").map(Number), d = new Date(p[0], p[1] - 1, p[2]);
+      return "<li><span>" + ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."][d.getDay()] + " " + d.getDate() + "</span>" + ICON(kind(+o.c || 0)) + "<b>" + +o.hi + '°</b><span class="lo">' + +o.lo + "°</span><small>" + (o.r == null ? "" : "pluie " + +o.r + " %") + "</small></li>";
+    }).join("");
+  }
   function drawWx(msg = "") {
+    drawDays(conf.wx);
     $("cityedit").textContent = conf.city;
     const w = conf.wx;
     $("wxgo").textContent = busy ? "Chargement…" : "Actualiser";
@@ -477,11 +628,11 @@ form.row{flex-wrap:nowrap}form.row button{flex:none}
       tried = Date.now() - 174e4;
       done("Météo indisponible (" + why + "), nouvel essai dans une minute");
     };
-    get("https://api.open-meteo.com/v1/forecast?latitude=" + p.lat + "&longitude=" + p.lng + "&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone=auto", (j) => {
+    get("https://api.open-meteo.com/v1/forecast?latitude=" + p.lat + "&longitude=" + p.lng + "&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=7&timezone=auto", (j) => {
       let w = null;
       try {
         const D = j.daily, n = [j.current.temperature_2m, D.temperature_2m_min[0], D.temperature_2m_max[0]];
-        if (n.every((v) => typeof v === "number")) w = { temp: Math.round(n[0]), min: Math.round(n[1]), max: Math.round(n[2]), code: j.current.weather_code, wind: j.current.wind_speed_10m, rain: D.precipitation_probability_max[0], at: Date.now() };
+        if (n.every((v) => typeof v === "number")) w = { temp: Math.round(n[0]), min: Math.round(n[1]), max: Math.round(n[2]), code: j.current.weather_code, wind: j.current.wind_speed_10m, rain: D.precipitation_probability_max[0], at: Date.now(), days: D.time.map((t, i) => ({ t, c: D.weather_code[i], hi: Math.round(D.temperature_2m_max[i]), lo: Math.round(D.temperature_2m_min[i]), r: D.precipitation_probability_max[i] })) };
       } catch (e) {
       }
       if (!w) return ko("réponse illisible");
@@ -526,7 +677,9 @@ form.row{flex-wrap:nowrap}form.row button{flex:none}
   ready = true;
   $("add").disabled = false;
   setInterval(tick, 500);
-  for (const f of [tick, drawWx, drawTasks, wake]) try {
+  for (const f of [tick, drawWx, drawTasks, wake, () => {
+    if (ls.get("lock") === true) setLock(true);
+  }]) try {
     f();
   } catch (e) {
     window.onerror(e.message, "", e.line || 0);
