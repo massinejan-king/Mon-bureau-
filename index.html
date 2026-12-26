@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mon bureau</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Mon bureau">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
+<style>
+:root{--card:#fff7f0;--ink:#2b1712;--soft:#765248;--line:#e6cfc2;--brick:#a63d2a;--on:#fff;--ground:#c9604a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--card:#35201c;--ink:#ffeee5;--soft:#d3ada0;--line:#5b3a33;--brick:#f08a6c;--on:#2b1712;--ground:#1f110f}}
+:root[data-theme=dark]{--card:#35201c;--ink:#ffeee5;--soft:#d3ada0;--line:#5b3a33;--brick:#f08a6c;--on:#2b1712;--ground:#1f110f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--ground);color:var(--ink);font:17px/1.45 Outfit,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:none;cursor:pointer;touch-action:manipulation}
+button.main{background:var(--brick);border-color:var(--brick);color:var(--on);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+input,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:transparent}
+input::placeholder,textarea::placeholder{color:var(--soft);opacity:1}
+:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.sky{position:relative;flex:none;min-height:max(340px,46vh);padding:24px 28px 110px;display:flex;justify-content:space-between;gap:20px;overflow:hidden;color:#10243d;background:linear-gradient(#69b7ea,#d8effa);--far:#9cc3dc;--back:#d08a72;--front:#b04c36;--roof:#8c3625;--win:#5d2519}
+.sky[data-p=dawn]{background:linear-gradient(#f6b9a0,#ffe6bd);--far:#dba9a8}
+.sky[data-p=dusk]{color:#fff;background:linear-gradient(#3c2a5e,#8a3f68 55%,#ee8a5c);--far:#74406a;--back:#6b3448;--front:#4c2233;--roof:#371626;--win:#ffd98a}
+.sky[data-p=night]{color:#fff;background:linear-gradient(#0a1230,#2a3365);--far:#1e2852;--back:#2b2444;--front:#1d1730;--roof:#130f22;--win:#ffd27a}
+.sky>*{position:relative}
+#orb{position:absolute;width:84px;height:84px;border-radius:50%;background:#fff1b0;transform:translate(-50%,-50%)}
+.sky[data-p=night] #orb{background:#e9ecff;box-shadow:inset -16px -8px 0 #bfc6ea}
+.sky svg{position:absolute;left:0;bottom:0;width:100%;height:190px}
+h1{margin:0;font-size:clamp(84px,17vw,190px);font-weight:500;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#date{margin:12px 0 0;font-size:clamp(20px,3vw,30px)}
+#wx{text-align:right;max-width:300px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#temp{font-size:clamp(40px,7vw,64px);font-weight:500;line-height:1}
+#wx p{margin:0}
+#wx button{border-color:currentColor;margin-top:6px}
+#wx a{color:inherit}
+#wx small{font-size:14px}
+#cityform{display:flex;gap:8px;margin-top:6px}
+#cityform input{border-color:currentColor}
+@media(max-width:620px){.sky{flex-direction:column;padding:20px 18px 200px}#wx{text-align:left;align-items:flex-start}}
+</style>
+<header class="sky" id="sky">
+  <div id="orb"></div>
+  <svg id="town" viewBox="0 0 1200 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div><h1 id="clock">--:--</h1><p id="date"></p></div>
+  <section id="wx" aria-label="Météo">
+    <div id="temp"></div>
+    <p id="desc">Météo pas encore chargée</p>
+    <p id="more"></p>
+    <small id="when"></small>
+    <div><button id="wxgo">Voir la météo</button> <button id="cityedit">Azazga</button> <button id="nightgo">Mode nuit</button></div>
+    <form id="cityform" hidden><input id="city" aria-label="Ville" placeholder="Ta ville" maxlength="60"><button>OK</button></form>
+  </section>
+</header>
+<script>
+/* Horloge indépendante : elle s'affiche même si le reste de la page a un problème */
+window.onerror=function(m,u,l){var e=document.getElementById('err');if(e){e.hidden=false;e.textContent='Erreur à signaler : '+m+' (ligne '+l+')'}};
+(function(){
+var J=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],M=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function two(n){return(n<10?'0':'')+n}
+function show(){var d=new Date();document.getElementById('clock').textContent=two(d.getHours())+':'+two(d.getMinutes());
+document.getElementById('date').textContent=J[d.getDay()]+' '+d.getDate()+(d.getDate()===1?'er ':' ')+M[d.getMonth()]}
+show();setInterval(show,1000)})();
+</script>
+<p id="err" hidden style="margin:0;padding:12px 16px;background:#fff;color:#a00"></p>
+<style>
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px;background:var(--ground)}
+main>section{background:var(--card);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px}
+h2{margin:0;font-size:22px;font-weight:600;line-height:1.1}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+form.row{flex-wrap:nowrap}form.row button{flex:none}
+#list{list-style:none;margin:0;padding:0}
+#list li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+#list label{flex:1;display:flex;align-items:center;gap:12px;min-height:50px;cursor:pointer;overflow-wrap:anywhere}
+#list input{appearance:none;-webkit-appearance:none;flex:none;width:28px;height:28px;min-height:0;padding:0;border:2px solid var(--brick);border-radius:9px}
+#list input:checked{background:var(--brick) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/20px no-repeat}
+#list .done span{text-decoration:line-through;color:var(--soft)}
+#list button{border:0;color:var(--soft);font-size:15px;padding:8px}
+.note{margin:0;color:var(--soft);font-size:15px}
+#left{font-size:clamp(60px,10vw,96px);font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+#bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+#bar i{display:block;height:100%;width:100%;background:var(--brick)}
+#timer.end{background:var(--brick);color:var(--on)}
+#timer.end button,#timer.end .note{color:inherit;border-color:currentColor}
+@media(max-width:620px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+#pray{grid-column:1/-1}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+#next{flex:1;margin:0;font-size:20px;white-space:nowrap}
+#places button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#times{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#times li{display:flex;flex-direction:column;padding:10px 12px;border-radius:14px}
+#times b{font-size:clamp(24px,3.6vw,34px);font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
+#times .on{background:var(--brick);color:var(--on)}
+#times .sun{color:var(--soft)}
+@media(max-width:620px){#times{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<main>
+  <section id="pray">
+    <div class="head"><h2>Prières</h2><p id="next"></p><div class="row" id="places"></div></div>
+    <ol id="times"></ol>
+    <p class="note">Horaires calculés (Fajr 18°, Icha 17°). Ta mosquée peut avoir quelques minutes d'écart.</p>
+  </section>
+  <section>
+    <h2>À faire</h2>
+    <form class="row" id="addform"><input id="newtask" placeholder="Ajouter une tâche" aria-label="Nouvelle tâche" maxlength="200" autocomplete="off"><button class="main" id="add" disabled>Ajouter</button></form>
+    <ul id="list"></ul>
+    <p class="note" id="tnote" role="status"></p>
+    <div class="row"><button id="undo" hidden>Annuler la suppression</button><button id="clear" hidden>Effacer les tâches faites</button></div>
+  </section>
+  <section id="timer">
+    <h2>Minuteur</h2>
+    <div id="left" role="timer">25:00</div>
+    <div id="bar"><i></i></div>
+    <div class="row" id="presets"></div>
+    <div class="row"><button class="main" id="go">Démarrer</button><button id="reset">Remettre à zéro</button></div>
+    <p class="note" id="mnote" role="status"></p>
+  </section>
+</main>
+<style>
+#night{position:fixed;top:0;left:0;z-index:9;width:100%;height:100%;border:0;border-radius:0;background:#000;color:#7d3d20;display:flex;align-items:center;justify-content:center;font-size:min(32vw,70vh);font-weight:400;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;outline:0}
+</style>
+<button id="night" hidden aria-label="Mode nuit, toucher pour revenir"></button>
+<script>
+{
+  let tick2 = function() {
+    const d = /* @__PURE__ */ new Date(), h = d.getHours() + d.getMinutes() / 60;
+    $("sky").dataset.p = h < 7 || h >= 20 ? "night" : h < 9.5 ? "dawn" : h < 17 ? "day" : "dusk";
+    const f = h >= 7 && h < 20 ? (h - 7) / 13 : (h - 20 + 24) % 24 / 11;
+    const wide = innerWidth > 620;
+    $("orb").style.left = (wide ? 52 + f * 10 : 84) + "%";
+    $("orb").style.top = (wide ? 60 - Math.sin(f * Math.PI) * 12 : 16) + "%";
+    for (const f2 of [drawTimer2, () => drawPray2(d), () => drawNight2(d)]) try {
+      f2();
+    } catch (e) {
+      window.onerror(e.message, "", e.line || 0);
+    }
+    if (Date.now() - tried > 18e5) loadWx();
+  }, drawNight2 = function(d) {
+    const h = d.getHours(), on = forced || AUTO && (h >= NIGHT || h < MORNING) && d > awake;
+    $("night").textContent = pad(h) + ":" + pad(d.getMinutes());
+    if ($("night").hidden === on) {
+      $("night").hidden = !on;
+      document.body.style.overflow = on ? "hidden" : "";
+      if (on && document.activeElement) document.activeElement.blur();
+    }
+  }, prayers2 = function(y, m, d, p) {
+    const noon0 = Date.UTC(y, m - 1, d, 12) - p.lng * 24e4;
+    const sun = (ms) => {
+      const D = ms / 864e5 + 24405875e-1 - 2451545, g = (357.529 + 0.98560028 * D) * R, q = 280.459 + 0.98564736 * D, L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * R, e = (23.439 - 36e-8 * D) * R;
+      let ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / R / 15, eq = q / 15 - ra;
+      eq -= 24 * Math.round(eq / 24);
+      return { dec: Math.asin(Math.sin(e) * Math.sin(L)), eq };
+    };
+    const at = (alt, side) => {
+      let t = noon0;
+      for (let i = 0; i < 4; i++) {
+        const s = sun(t), a = typeof alt === "function" ? alt(s.dec) : alt * R, c = (Math.sin(a) - Math.sin(p.lat * R) * Math.sin(s.dec)) / (Math.cos(p.lat * R) * Math.cos(s.dec));
+        t = noon0 - s.eq * 36e5 + (side ? side * Math.acos(Math.max(-1, Math.min(1, c))) / R * 24e4 : 0);
+      }
+      return t;
+    };
+    return [at(-18, -1), at(-0.833, -1), at(0, 0), at((dec) => Math.atan(1 / (1 + Math.tan(Math.abs(p.lat * R - dec)))), 1), at(-0.833, 1) + 18e4, at(-17, 1)].map((t) => Math.round(t / 6e4) * 6e4);
+  }, drawPray2 = function(now) {
+    const p = places[pl], q = {};
+    fmts[pl].d.formatToParts(now).forEach((o) => q[o.type] = +o.value);
+    const y = q.year, m = q.month, d = q.day, T = prayers2(y, m, d, p);
+    let i = T.findIndex((t2, k) => k !== 1 && t2 > now), t = T[i];
+    if (i < 0) {
+      i = 0;
+      t = prayers2(y, m, d + 1, p)[0];
+    }
+    const min = Math.ceil((t - now) / 6e4), h = Math.floor(min / 60);
+    const key = [pl, y, m, d, i, min].join();
+    if (key === shown) return;
+    shown = key;
+    $("next").textContent = `${names[i]} dans ${h ? h + " h " + pad(min % 60) : min + " min"}`;
+    $("times").innerHTML = T.map((v, k) => `<li class="${k === i ? "on" : k === 1 ? "sun" : ""}"><span>${names[k]}</span><b>${fmts[pl].t.format(k === i ? t : v)}</b></li>`).join("");
+    document.querySelectorAll("#places button").forEach((b, k) => b.setAttribute("aria-pressed", k === pl));
+  }, beep2 = function() {
+    try {
+      for (let i = 0; i < 6; i++) {
+        const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.5;
+        o.frequency.value = i % 2 ? 660 : 880;
+        g.gain.setValueAtTime(0.25, t);
+        g.gain.exponentialRampToValueAtTime(1e-3, t + 0.4);
+        o.connect(g).connect(audio.destination);
+        o.start(t);
+        o.stop(t + 0.4);
+      }
+    } catch (e) {
+    }
+  }, drawTimer2 = function() {
+    if (tm.end) {
+      tm.left = Math.max(0, Math.ceil((tm.end - Date.now()) / 1e3));
+      if (!tm.left) {
+        tm.end = 0;
+        tm.over = true;
+        beep2();
+      }
+    }
+    $("left").textContent = pad(Math.floor(tm.left / 60)) + ":" + pad(tm.left % 60);
+    $("bar").firstElementChild.style.width = 100 * tm.left / tm.total + "%";
+    $("timer").classList.toggle("end", tm.over);
+    $("go").textContent = tm.end ? "Pause" : tm.over ? "Recommencer" : tm.left < tm.total ? "Reprendre" : "Démarrer";
+    const n = tm.over ? "C'est terminé !" : "";
+    if ($("mnote").textContent !== n) $("mnote").textContent = n;
+  }, drawTasks2 = function() {
+    tasks.sort((a, b) => a.done - b.done || a.at - b.at);
+    $("list").textContent = "";
+    tasks.forEach((t) => {
+      const li = document.createElement("li"), la = document.createElement("label"), c = document.createElement("input"), s = document.createElement("span"), x = document.createElement("button");
+      li.className = t.done ? "done" : "";
+      c.type = "checkbox";
+      c.checked = t.done;
+      s.textContent = t.text;
+      x.textContent = "Retirer";
+      x.setAttribute("aria-label", "Retirer " + t.text);
+      c.onchange = () => save({ ...t, done: c.checked });
+      x.onclick = () => {
+        gone = t;
+        remove(t.id);
+        $("undo").hidden = false;
+      };
+      la.appendChild(c);
+      la.appendChild(s);
+      li.appendChild(la);
+      li.appendChild(x);
+      $("list").appendChild(li);
+    });
+    $("clear").hidden = !tasks.some((t) => t.done);
+    if (ready) say(tasks.length ? "" : "Rien à faire pour le moment. Ajoute ta première tâche.");
+  }, store2 = function(l) {
+    tasks = l;
+    ls.set("tasks", tasks);
+    drawTasks2();
+  }, drawWx2 = function(msg = "") {
+    $("cityedit").textContent = conf.city;
+    const w = conf.wx;
+    $("wxgo").textContent = busy ? "Chargement…" : "Actualiser";
+    $("wxgo").disabled = busy;
+    $("temp").textContent = w ? w.temp + "°" : "";
+    $("desc").textContent = w ? sky(w.code) : "Météo pas encore chargée";
+    $("more").textContent = w ? `Min ${w.min}°, max ${w.max}°` + (w.rain == null ? "" : `, pluie ${w.rain} %`) : "";
+    const d = w && new Date(w.at);
+    $("when").textContent = [w ? "Relevé " + (d.toDateString() === (/* @__PURE__ */ new Date()).toDateString() ? "" : "le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + " ") + "à " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " (Open-Meteo)" : "", msg].filter(Boolean).join(". ");
+  };
+  var tick = tick2, drawNight = drawNight2, prayers = prayers2, drawPray = drawPray2, beep = beep2, drawTimer = drawTimer2, drawTasks = drawTasks2, store = store2, drawWx = drawWx2;
+  const $ = (i) => document.getElementById(i), pad = (n) => String(n).padStart(2, "0");
+  const ls = { get(k) {
+    try {
+      return JSON.parse(localStorage.getItem(k));
+    } catch (e) {
+      return null;
+    }
+  }, set(k, v) {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch (e) {
+    }
+  } };
+  const house = (x, w, h, c) => {
+    let s = `<rect x="${x}" y="${190 - h}" width="${w}" height="${h}" fill="var(--${c})"/><path d="M${x - 7} ${190 - h}L${x + w / 2} ${190 - h - 24}L${x + w + 7} ${190 - h}Z" fill="var(--roof)"/>`;
+    if (c === "front") for (let i = 0; i < Math.floor(w / 34); i++) s += `<rect x="${x + 14 + i * 34}" y="${190 - h + 18}" width="12" height="20" rx="6" fill="var(--win)"/>`;
+    return s;
+  };
+  const tower = [[72, 30], [60, 28], [48, 26], [36, 24]].map(([w, h], i) => {
+    const y = [118, 90, 64, 40][i];
+    return `<rect x="${640 - w / 2}" y="${y}" width="${w}" height="${i ? h : 72}" fill="var(--front)"/><rect x="${636 - w / 2}" y="${y - 3}" width="${w + 8}" height="5" fill="var(--roof)"/><rect x="${635 - w / 6}" y="${y + 8}" width="9" height="15" rx="4" fill="var(--win)"/><rect x="${636 + w / 6}" y="${y + 8}" width="9" height="15" rx="4" fill="var(--win)"/>`;
+  }).join("");
+  $("town").innerHTML = '<path d="M0 190V120L110 80L190 112L300 58L400 104L520 66L640 110L760 60L880 104L990 70L1100 112L1200 84V190Z" fill="var(--far)"/>' + [[20, 110, 74], [210, 120, 84], [430, 110, 78], [720, 130, 88], [930, 110, 76], [1090, 120, 84]].map((a) => house(...a, "back")).join("") + tower + '<path d="M622 38L640 2L658 38Z" fill="var(--roof)"/>' + [[-20, 130, 52], [118, 104, 62], [232, 150, 48], [392, 110, 64], [510, 86, 50], [694, 120, 54], [824, 104, 66], [938, 150, 48], [1098, 120, 60]].map((a) => house(...a, "front")).join("");
+  const AUTO = false, NIGHT = 23, MORNING = 7;
+  let forced = false, awake = 0;
+  for (const v of ["pointerdown", "keydown", "scroll"]) addEventListener(v, () => {
+    if ($("night").hidden) awake = Date.now() + 12e4;
+  }, { passive: true, capture: true });
+  $("night").onclick = () => {
+    forced = false;
+    awake = Date.now() + 12e4;
+    drawNight2(/* @__PURE__ */ new Date());
+  };
+  $("nightgo").onclick = () => {
+    forced = true;
+    drawNight2(/* @__PURE__ */ new Date());
+  };
+  const places = [{ n: "Azazga", lat: 36.7447, lng: 4.3722, z: "Africa/Algiers" }, { n: "Toulouse", lat: 43.6045, lng: 1.444, z: "Europe/Paris" }];
+  const names = ["Fajr", "Chourouk", "Dohr", "Asr", "Maghrib", "Icha"];
+  let pl = ls.get("place") === 1 ? 1 : 0, shown = "";
+  const R = Math.PI / 180;
+  const fmts = places.map((p) => ({ t: new Intl.DateTimeFormat("fr-FR", { timeZone: p.z, hour: "2-digit", minute: "2-digit" }), d: new Intl.DateTimeFormat("en-CA", { timeZone: p.z, year: "numeric", month: "2-digit", day: "2-digit" }) }));
+  $("places").innerHTML = places.map((p, i) => `<button data-i="${i}">${p.n}</button>`).join("");
+  $("places").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (b) {
+      pl = +b.dataset.i;
+      ls.set("place", pl);
+      shown = "";
+      drawPray2(/* @__PURE__ */ new Date());
+    }
+  };
+  let tm = { total: 1500, left: 1500, end: 0, over: false }, audio = null;
+  $("presets").innerHTML = [5, 15, 25, 45].map((m) => `<button data-m="${m}">${m} min</button>`).join("") + '<button data-d="-1" aria-label="Une minute de moins">− 1</button><button data-d="1" aria-label="Une minute de plus">+ 1</button>';
+  const setT = (s) => {
+    tm = { total: s, left: s, end: 0, over: false };
+    drawTimer2();
+  };
+  $("presets").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.m) return setT(b.dataset.m * 60);
+    const d = b.dataset.d * 60;
+    if (tm.end) {
+      const l = Math.max(60, tm.left + d);
+      tm.total = Math.max(60, tm.total + d, l);
+      tm.end = Date.now() + l * 1e3;
+      drawTimer2();
+    } else setT(Math.min(10800, Math.max(60, tm.total + d)));
+  };
+  $("go").onclick = () => {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+    } catch (e) {
+    }
+    if (tm.end) {
+      drawTimer2();
+      tm.end = 0;
+    } else {
+      if (tm.over) setT(tm.total);
+      tm.end = Date.now() + tm.left * 1e3;
+    }
+    drawTimer2();
+  };
+  $("reset").onclick = () => setT(tm.total);
+  let ready = false, tasks = [], gone = null;
+  const say = (m = "") => $("tnote").textContent = m;
+  const save = (t) => store2(tasks.filter((o) => o.id !== t.id).concat(t)), remove = (id) => store2(tasks.filter((o) => o.id !== id));
+  $("addform").onsubmit = (e) => {
+    e.preventDefault();
+    const text = $("newtask").value.trim();
+    if (!text) return;
+    $("newtask").value = "";
+    save({ id: Date.now().toString(36), text, done: false, at: Date.now() });
+  };
+  $("undo").onclick = () => {
+    if (gone) save(gone);
+    gone = null;
+    $("undo").hidden = true;
+  };
+  $("clear").onclick = () => tasks.filter((t) => t.done).forEach((t) => remove(t.id));
+  let conf = ls.get("conf") || { city: "Azazga", lat: 36.7447, lng: 4.3722, wx: null }, busy = false, tried = 0;
+  const sky = (c) => c === 0 ? "Ciel dégagé" : c < 3 ? "Peu nuageux" : c === 3 ? "Couvert" : c < 50 ? "Brouillard" : c < 58 ? "Bruine" : c < 68 ? "Pluie" : c < 78 ? "Neige" : c < 83 ? "Averses" : c < 87 ? "Averses de neige" : "Orage";
+  async function get(u) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 15e3);
+    try {
+      const r = await fetch(u, { signal: c.signal });
+      if (!r.ok) throw 0;
+      return await r.json();
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  async function loadWx() {
+    if (busy) return;
+    busy = true;
+    tried = Date.now();
+    const p = conf;
+    let msg = "";
+    drawWx2();
+    try {
+      const j = await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lng}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone=auto`);
+      const D = j.daily, n = [j.current.temperature_2m, D.temperature_2m_min[0], D.temperature_2m_max[0]];
+      if (!n.every(Number.isFinite)) throw 0;
+      if (conf === p) {
+        conf = { ...p, wx: { temp: Math.round(n[0]), min: Math.round(n[1]), max: Math.round(n[2]), code: j.current.weather_code, rain: D.precipitation_probability_max[0], at: Date.now() } };
+        ls.set("conf", conf);
+      }
+    } catch (e) {
+      msg = "Météo indisponible, vérifie le Wi-Fi";
+    }
+    busy = false;
+    drawWx2(msg);
+    if (conf.city !== p.city) loadWx();
+  }
+  $("cityedit").onclick = () => {
+    $("cityform").hidden = !$("cityform").hidden;
+    $("city").value = conf.city;
+    if (!$("cityform").hidden) $("city").focus();
+  };
+  $("cityform").onsubmit = async (e) => {
+    e.preventDefault();
+    const c = $("city").value.trim();
+    if (!c) return;
+    try {
+      const j = await get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name=" + encodeURIComponent(c)), g = j.results && j.results[0];
+      if (!g) return drawWx2("Ville introuvable");
+      conf = { city: g.name, lat: g.latitude, lng: g.longitude, wx: null };
+      ls.set("conf", conf);
+      $("cityform").hidden = true;
+      loadWx();
+    } catch (e2) {
+      drawWx2("Recherche impossible, vérifie le Wi-Fi");
+    }
+  };
+  $("wxgo").onclick = loadWx;
+  async function wake() {
+    try {
+      if (document.visibilityState === "visible") await navigator.wakeLock.request("screen");
+    } catch (e) {
+    }
+  }
+  document.addEventListener("visibilitychange", () => {
+    wake();
+    tick2();
+  });
+  tasks = ls.get("tasks") || [];
+  ready = true;
+  $("add").disabled = false;
+  setInterval(tick2, 500);
+  for (const f of [tick2, drawWx2, drawTasks2, wake]) try {
+    f();
+  } catch (e) {
+    window.onerror(e.message, "", e.line || 0);
+  }
+}
+</script>
+</body>
+</html>
